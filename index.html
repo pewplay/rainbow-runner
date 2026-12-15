@@ -1,31 +1,81 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#07090d">
+  <meta name="theme-color" content="#1b1035">
   <title>Rainbow Runner</title>
-  <!--
-    Rainbow Runner — an endless runner.
-    Based on "F1NA113VE1" (Final Level) by Lee Reilly, made for js13kGames 2026.
-    MIT License, Copyright (c) 2026 rainbow-runner contributors (see LICENSE).
-  -->
+  <script src="ui/pewplay-theme.js"></script>
+  <link rel="stylesheet" href="ui/pewplay-ui.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main id="stage">
-    <canvas id="game" tabindex="0"
-      aria-label="Rainbow Runner, an endless runner. Press Space, Up, W, click or tap to jump. Hold to jump higher. Press again in the air to double jump."></canvas>
-    <p id="rotate-hint" hidden>Rotate your device for a bigger view</p>
+  <main id="app">
+    <section id="play" class="hidden" aria-label="Rainbow Runner game">
+      <header id="head">
+        <div class="stat"><span class="stat-label">Score</span><span id="stat-score" class="stat-value">0</span></div>
+        <div class="stat"><span class="stat-label">Distance</span><span id="stat-dist" class="stat-value">0 m</span></div>
+        <div class="stat"><span class="stat-label">Stars</span><span id="stat-stars" class="stat-value">★ 0</span></div>
+        <div class="stat"><span class="stat-label">Shield</span><span id="stat-shield" class="stat-value">—</span></div>
+        <div class="topbar">
+          <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+          </button>
+          <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+      <div id="stage">
+        <canvas id="game" width="960" height="540" role="img" aria-label="A little prism runner sprinting along a rainbow track, leaping over striped crystal spikes, rolling orbs and pits while collecting stars."></canvas>
+        <div id="banner" class="hidden" aria-hidden="true"></div>
+      </div>
+      <p id="log" aria-live="polite">Tap, click or press Space to jump. Hold for higher, press again in the air to double-jump.</p>
+      <p id="hint"><strong>Space / click / tap</strong> jumps — hold for a bigger leap, press again mid-air for a <strong>double jump</strong> with a rainbow burst. Leap the striped <strong>▲ spikes</strong>, rolling <strong>● orbs</strong> and striped-edge <strong>pits</strong>, but stay low under floating <strong>◆ shards</strong>. <strong>★ stars</strong> +25, every 10 stars earns a <strong>◎ shield</strong>, close shaves pay <strong>near-miss +15</strong>. <strong>Esc</strong> pauses, <strong>M</strong> sound.</p>
+    </section>
+
+    <section id="start" class="pp-start" aria-labelledby="start-title">
+      <div class="pp-start-inner">
+        <header class="pp-start-head">
+          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#1b1035"/><path d="M6 38a20 20 0 0 1 40 0" fill="none" stroke="#ff6b5e" stroke-width="4"/><path d="M11 38a15 15 0 0 1 30 0" fill="none" stroke="#ffb454" stroke-width="4"/><path d="M16 38a10 10 0 0 1 20 0" fill="none" stroke="#2ee6c8" stroke-width="4"/><circle cx="38" cy="34" r="5" fill="#fff"/><path d="M33 34l-7 3 7 2z" fill="#ff6b5e"/></svg>
+          <div>
+            <h1 id="start-title" class="pp-start-title">Rainbow Runner</h1>
+            <p class="pp-start-lead">Your little prism runner sprints along a rainbow track all by itself. One button is all you get: jump, hold for higher, and double-jump over whatever the spectrum throws at you.</p>
+          </div>
+        </header>
+        <div class="pp-modes">
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 0 480 150" aria-hidden="true"><rect width="480" height="150" fill="#1b1035"/><path d="M40 118a150 150 0 0 1 300 0" fill="none" stroke="#ff6b5e" stroke-width="9"/><path d="M62 118a128 128 0 0 1 256 0" fill="none" stroke="#ffb454" stroke-width="9"/><path d="M84 118a106 106 0 0 1 212 0" fill="none" stroke="#ffe45e" stroke-width="9"/><path d="M106 118a84 84 0 0 1 168 0" fill="none" stroke="#2ee6c8" stroke-width="9"/><rect y="118" width="480" height="32" fill="#241447"/><rect y="118" width="480" height="6" fill="#ff5ea8"/><path d="M392 118l14-44 14 44z" fill="#ff6b5e"/><path d="M398 104h16M402 90h8" stroke="#fff" stroke-width="4"/><circle cx="120" cy="96" r="15" fill="#fff"/><circle cx="125" cy="93" r="2.6" fill="#1b1035"/><path d="M106 98l-26 8 25 6z" fill="#ff6b5e"/><path d="M250 52l4 10 10 1-8 7 2 10-8-6-8 6 2-10-8-7 10-1z" fill="#ffe45e"/><path d="M330 66l13 16-13 16-13-16z" fill="#7c5cff"/><circle cx="330" cy="82" r="3" fill="#fff"/></svg>
+            <h2 class="pp-mode-title">How far can the spectrum take you?</h2>
+            <p class="pp-mode-text"><strong>Gentle</strong>: slower track, shield fitted. <strong>Classic</strong>: the pure run. <strong>Spectrum ×1.5</strong>: faster everything, score and a half. Stars +25, near-miss +15.</p>
+            <div class="pp-seg" role="group" aria-label="Mode">
+              <button type="button" data-mode="gentle">Gentle</button>
+              <button type="button" data-mode="classic">Classic</button>
+              <button type="button" data-mode="spectrum">Spectrum ×1.5</button>
+            </div>
+            <button id="btn-play" class="pp-btn primary" type="button">Start running!</button>
+          </article>
+        </div>
+        <p id="record" class="pp-start-foot"></p>
+      </div>
+    </section>
+
+    <div id="overlay" class="pp-overlay hidden">
+      <div class="pp-panel" role="dialog" aria-labelledby="ov-name">
+        <div class="pp-head">
+          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#1b1035"/><path d="M6 38a20 20 0 0 1 40 0" fill="none" stroke="#ff6b5e" stroke-width="4"/><path d="M13 38a13 13 0 0 1 26 0" fill="none" stroke="#2ee6c8" stroke-width="4"/><circle cx="38" cy="34" r="5" fill="#fff"/></svg>
+          <div id="ov-title" class="pp-eyebrow"></div>
+          <h2 id="ov-name" class="pp-title"></h2>
+        </div>
+        <p id="ov-text" class="pp-text"></p>
+        <dl id="ov-stats"></dl>
+        <div class="pp-actions">
+          <button id="ov-main" class="pp-btn primary" type="button">Run again</button>
+          <button id="ov-menu" class="pp-btn ghost" type="button">Back to start</button>
+        </div>
+      </div>
+    </div>
   </main>
-
-  <div id="overlay" role="status" aria-live="polite"></div>
-
-  <button id="mute" type="button" aria-label="Toggle sound" aria-pressed="false">
-    <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
-    <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>
-  </button>
-
   <script src="game.js"></script>
 </body>
 </html>
