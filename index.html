@@ -3,52 +3,65 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1b1035">
+  <meta name="theme-color" content="#ffd9a8">
   <title>Rainbow Runner</title>
   <script src="ui/pewplay-theme.js"></script>
   <link rel="stylesheet" href="ui/pewplay-ui.css">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="ui/pewplay-estetica.css">
 </head>
 <body>
   <main id="app">
-    <section id="play" class="hidden" aria-label="Rainbow Runner game">
-      <header id="head">
-        <div class="stat"><span class="stat-label">Score</span><span id="stat-score" class="stat-value">0</span></div>
-        <div class="stat"><span class="stat-label">Distance</span><span id="stat-dist" class="stat-value">0 m</span></div>
-        <div class="stat"><span class="stat-label">Stars</span><span id="stat-stars" class="stat-value">★ 0</span></div>
-        <div class="stat"><span class="stat-label">Shield</span><span id="stat-shield" class="stat-value">—</span></div>
-        <div class="topbar">
-          <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
-          </button>
-          <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-      </header>
-      <div id="stage">
-        <canvas id="game" width="960" height="540" role="img" aria-label="A little prism runner sprinting along a rainbow track, leaping over striped crystal spikes, rolling orbs and pits while collecting stars."></canvas>
-        <div id="banner" class="hidden" aria-hidden="true"></div>
+    <canvas id="game" role="img" aria-label="A little prism runner sprinting along a rainbow track at dawn, leaping over striped crystal spikes, rolling orbs and pits while collecting stars."></canvas>
+    <p id="log" class="sr-only" aria-live="polite"></p>
+
+    <div id="hud-mode" class="hidden">
+      <div class="mode-name" id="hud-mode-name">Classic</div>
+      <div class="mode-sub" id="hud-mode-sub">Best 0</div>
+    </div>
+
+    <div id="scoreboard" class="hidden" aria-live="off">
+      <div class="sb-side left">
+        <div class="sb-name">Score</div>
+        <div class="sb-score" id="stat-score">0</div>
       </div>
-      <p id="log" aria-live="polite">Tap, click or press Space to jump. Hold for higher, press again in the air to double-jump.</p>
-      <p id="hint"><strong>Space / click / tap</strong> jumps — hold for a bigger leap, press again mid-air for a <strong>double jump</strong> with a rainbow burst. Leap the striped <strong>▲ spikes</strong>, rolling <strong>● orbs</strong> and striped-edge <strong>pits</strong>, but stay low under floating <strong>◆ shards</strong>. <strong>★ stars</strong> +25, every 10 stars earns a <strong>◎ shield</strong>, close shaves pay <strong>near-miss +15</strong>. <strong>Esc</strong> pauses, <strong>M</strong> sound.</p>
-    </section>
+      <div class="sb-mid"><span id="stat-stars">★ 0</span><span id="stat-shield">NO SHIELD</span></div>
+      <div class="sb-side right">
+        <div class="sb-name">Distance</div>
+        <div class="sb-score" id="stat-dist">0 m</div>
+      </div>
+    </div>
+
+    <div id="banner" class="hidden" aria-hidden="true"></div>
+
+    <div class="topbar">
+      <button id="btn-fullscreen" class="pp-iconbtn" type="button" aria-label="Enter fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-pause" class="pp-iconbtn hidden" type="button" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+      </button>
+      <button id="btn-sound" class="pp-iconbtn hidden" type="button" aria-label="Sound on" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <button id="btn-jump" class="hidden" type="button" tabindex="-1" aria-hidden="true">JUMP</button>
 
     <section id="start" class="pp-start" aria-labelledby="start-title">
       <div class="pp-start-inner">
         <header class="pp-start-head">
-          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#1b1035"/><path d="M6 38a20 20 0 0 1 40 0" fill="none" stroke="#ff6b5e" stroke-width="4"/><path d="M11 38a15 15 0 0 1 30 0" fill="none" stroke="#ffb454" stroke-width="4"/><path d="M16 38a10 10 0 0 1 20 0" fill="none" stroke="#2ee6c8" stroke-width="4"/><circle cx="38" cy="34" r="5" fill="#fff"/><path d="M33 34l-7 3 7 2z" fill="#ff6b5e"/></svg>
+          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#ffe3c2"/><path d="M6 38a20 20 0 0 1 40 0" fill="none" stroke="#ff6b5e" stroke-width="4"/><path d="M11 38a15 15 0 0 1 30 0" fill="none" stroke="#ffb454" stroke-width="4"/><path d="M16 38a10 10 0 0 1 20 0" fill="none" stroke="#2ee6c8" stroke-width="4"/><circle cx="38" cy="34" r="5" fill="#fff"/><path d="M33 34l-7 3 7 2z" fill="#ff6b5e"/></svg>
           <div>
             <h1 id="start-title" class="pp-start-title">Rainbow Runner</h1>
-            <p class="pp-start-lead">Your little prism runner sprints along a rainbow track all by itself. One button is all you get: jump, hold for higher, and double-jump over whatever the spectrum throws at you.</p>
+            <p class="pp-start-lead">Your little prism runner sprints along a rainbow track at dawn, all by itself. One button is all you get: tap anywhere or press Space to jump, hold for higher, and press again in the air to double-jump. On touch there is also a JUMP button bottom-right; the red button top-right is fullscreen.</p>
           </div>
         </header>
         <div class="pp-modes">
           <article class="pp-mode">
-            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 0 480 150" aria-hidden="true"><rect width="480" height="150" fill="#1b1035"/><path d="M40 118a150 150 0 0 1 300 0" fill="none" stroke="#ff6b5e" stroke-width="9"/><path d="M62 118a128 128 0 0 1 256 0" fill="none" stroke="#ffb454" stroke-width="9"/><path d="M84 118a106 106 0 0 1 212 0" fill="none" stroke="#ffe45e" stroke-width="9"/><path d="M106 118a84 84 0 0 1 168 0" fill="none" stroke="#2ee6c8" stroke-width="9"/><rect y="118" width="480" height="32" fill="#241447"/><rect y="118" width="480" height="6" fill="#ff5ea8"/><path d="M392 118l14-44 14 44z" fill="#ff6b5e"/><path d="M398 104h16M402 90h8" stroke="#fff" stroke-width="4"/><circle cx="120" cy="96" r="15" fill="#fff"/><circle cx="125" cy="93" r="2.6" fill="#1b1035"/><path d="M106 98l-26 8 25 6z" fill="#ff6b5e"/><path d="M250 52l4 10 10 1-8 7 2 10-8-6-8 6 2-10-8-7 10-1z" fill="#ffe45e"/><path d="M330 66l13 16-13 16-13-16z" fill="#7c5cff"/><circle cx="330" cy="82" r="3" fill="#fff"/></svg>
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 0 480 150" aria-hidden="true"><rect width="480" height="150" fill="#ffe3c2"/><circle cx="408" cy="34" r="20" fill="#ffb454"/><circle cx="408" cy="34" r="27" fill="rgba(255,180,84,.3)"/><path d="M40 118a150 150 0 0 1 300 0" fill="none" stroke="#ff6b5e" stroke-width="9"/><path d="M62 118a128 128 0 0 1 256 0" fill="none" stroke="#ffb454" stroke-width="9"/><path d="M84 118a106 106 0 0 1 212 0" fill="none" stroke="#ffe45e" stroke-width="9"/><path d="M106 118a84 84 0 0 1 168 0" fill="none" stroke="#2ee6c8" stroke-width="9"/><rect y="118" width="480" height="9" fill="#ff6b5e"/><rect y="127" width="480" height="8" fill="#ffb454"/><rect y="135" width="480" height="8" fill="#58d68a"/><rect y="143" width="480" height="7" fill="#2ee6c8"/><path d="M392 118l14-44 14 44z" fill="#ff6b5e"/><path d="M398 104h16M402 90h8" stroke="#fff" stroke-width="4"/><circle cx="120" cy="96" r="15" fill="#fff"/><circle cx="125" cy="93" r="2.6" fill="#1b1035"/><path d="M106 98l-26 8 25 6z" fill="#ff6b5e"/><path d="M250 52l4 10 10 1-8 7 2 10-8-6-8 6 2-10-8-7 10-1z" fill="#ffe45e"/><path d="M330 66l13 16-13 16-13-16z" fill="#5b8def"/><circle cx="330" cy="82" r="3" fill="#fff"/></svg>
             <h2 class="pp-mode-title">How far can the spectrum take you?</h2>
-            <p class="pp-mode-text"><strong>Gentle</strong>: slower track, shield fitted. <strong>Classic</strong>: the pure run. <strong>Spectrum ×1.5</strong>: faster everything, score and a half. Stars +25, near-miss +15.</p>
+            <p class="pp-mode-text" id="mode-desc">Classic: the pure run at full speed.</p>
+            <p class="pp-mode-text">Leap striped spikes, rolling orbs and pits, but run underneath floating shards. Stars +25, near-miss +15, every 10 stars earns a shield.</p>
             <div class="pp-seg" role="group" aria-label="Mode">
               <button type="button" data-mode="gentle">Gentle</button>
               <button type="button" data-mode="classic">Classic</button>
@@ -64,7 +77,7 @@
     <div id="overlay" class="pp-overlay hidden">
       <div class="pp-panel" role="dialog" aria-labelledby="ov-name">
         <div class="pp-head">
-          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#1b1035"/><path d="M6 38a20 20 0 0 1 40 0" fill="none" stroke="#ff6b5e" stroke-width="4"/><path d="M13 38a13 13 0 0 1 26 0" fill="none" stroke="#2ee6c8" stroke-width="4"/><circle cx="38" cy="34" r="5" fill="#fff"/></svg>
+          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#ffe3c2"/><path d="M6 38a20 20 0 0 1 40 0" fill="none" stroke="#ff6b5e" stroke-width="4"/><path d="M13 38a13 13 0 0 1 26 0" fill="none" stroke="#2ee6c8" stroke-width="4"/><circle cx="38" cy="34" r="5" fill="#fff"/></svg>
           <div id="ov-title" class="pp-eyebrow"></div>
           <h2 id="ov-name" class="pp-title"></h2>
         </div>
@@ -78,6 +91,5 @@
     </div>
   </main>
   <script src="game.js"></script>
-  <script src="ui/pewplay-estetica.js"></script>
 </body>
 </html>

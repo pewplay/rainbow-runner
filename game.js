@@ -15,12 +15,34 @@
   function $(id) { return document.getElementById(id); }
   var canvas = $('game'), ctx = canvas.getContext('2d');
   var els = {
-    play: $('play'), start: $('start'), overlay: $('overlay'), banner: $('banner'),
+    start: $('start'), overlay: $('overlay'), banner: $('banner'),
+    hudMode: $('hud-mode'), hudModeName: $('hud-mode-name'), hudModeSub: $('hud-mode-sub'),
+    scoreboard: $('scoreboard'),
     score: $('stat-score'), dist: $('stat-dist'), stars: $('stat-stars'), shield: $('stat-shield'),
-    log: $('log'), record: $('record'),
+    log: $('log'), record: $('record'), modeDesc: $('mode-desc'),
     ovTitle: $('ov-title'), ovName: $('ov-name'), ovText: $('ov-text'), ovStats: $('ov-stats'),
-    ovMain: $('ov-main'), ovMenu: $('ov-menu'), btnPlay: $('btn-play'), btnPause: $('btn-pause'), btnSound: $('btn-sound')
+    ovMain: $('ov-main'), ovMenu: $('ov-menu'), btnPlay: $('btn-play'), btnPause: $('btn-pause'),
+    btnSound: $('btn-sound'), btnFs: $('btn-fullscreen'), btnJump: $('btn-jump')
   };
+  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  /* vista: il mondo logico resta 960x540 (fisica invariata), ma il canvas
+     riempie lo schermo: si vede più pista a destra sugli schermi larghi e
+     il suolo sta in basso in verticale. viewW = larghezza visibile in unità mondo. */
+  var VW = 960, VH = 540, viewScale = 1, viewW = 960, viewTop = 0, viewBot = 540, groundY = GROUND;
+  function resize() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    VW = window.innerWidth; VH = window.innerHeight;
+    canvas.width = Math.round(VW * dpr); canvas.height = Math.round(VH * dpr);
+    viewScale = Math.max(VW / 1180, Math.min(VH / 540, VW / 620));
+    viewW = VW / viewScale;
+    groundY = Math.max(GROUND * viewScale, Math.min(VH * 0.76, VH - 64));
+    var offY = groundY - GROUND * viewScale;
+    viewTop = -offY / viewScale;
+    viewBot = (VH - offY) / viewScale;
+    canvas._dpr = dpr; canvas._offY = offY;
+    draw();
+  }
+  window.addEventListener('resize', resize);
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem('rainbow-runner:' + k); localStorage.setItem('rainbow-runner:' + k, v); } catch (e) { return null; } }
@@ -214,7 +236,7 @@
     /* spawning */
     S.spawnIn -= dx;
     if (S.spawnIn <= 0) {
-      var o = spawnObstacle(null, W + 90);
+      var o = spawnObstacle(null, viewW + 90);
       S.spawnIn = o.w + nextGap();
     }
 
@@ -298,55 +320,89 @@
   }
   function draw() {
     var light = isLight();
+    var dpr = canvas._dpr || 1;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, canvas._offY ? canvas._offY * dpr : 0);
+    ctx.scale(viewScale, viewScale);
     ctx.save();
     if (S.shake > 0 && !reduced) ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 8);
-    /* sky */
-    var sky = ctx.createLinearGradient(0, 0, 0, H);
-    if (light) { sky.addColorStop(0, '#bfe3ff'); sky.addColorStop(0.65, '#e8f4ff'); sky.addColorStop(1, '#fff3e0'); }
-    else { sky.addColorStop(0, '#160b2e'); sky.addColorStop(0.65, '#241447'); sky.addColorStop(1, '#3a1c5e'); }
-    ctx.fillStyle = sky; ctx.fillRect(-12, -12, W + 24, H + 24);
+    /* dawn sky (dusk teal in dark theme), full screen */
+    var sky = ctx.createLinearGradient(0, viewTop, 0, GROUND);
+    if (light) { sky.addColorStop(0, '#8fd0f2'); sky.addColorStop(0.55, '#cdeffb'); sky.addColorStop(0.85, '#ffe3c2'); sky.addColorStop(1, '#ffd9a8'); }
+    else { sky.addColorStop(0, '#10233b'); sky.addColorStop(0.6, '#1d3a5f'); sky.addColorStop(0.88, '#7a4a52'); sky.addColorStop(1, '#c97a4e'); }
+    ctx.fillStyle = sky; ctx.fillRect(-20, viewTop - 20, viewW + 40, GROUND - viewTop + 20);
+    /* low sun on the horizon, slow parallax */
+    var sunX = viewW - 160 - (S.distPx * 0.02) % 60, sunY = Math.max(viewTop + 120, GROUND - 235);
+    ctx.beginPath(); ctx.arc(sunX, sunY, 58, 0, 6.29);
+    ctx.fillStyle = light ? 'rgba(255,180,84,.32)' : 'rgba(255,150,90,.28)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(sunX, sunY, 40, 0, 6.29);
+    ctx.fillStyle = light ? '#ffb454' : '#ff9a5e'; ctx.fill();
     /* distant rainbow arcs (parallax) */
     var arcOff = (S.distPx * 0.06) % 720;
-    for (var a = -1; a < 3; a++) {
+    for (var a = -1; a * 720 < viewW + 360; a++) {
       var cx = a * 720 - arcOff + 360;
       for (var b = 0; b < 6; b++) {
         ctx.beginPath();
         ctx.arc(cx, GROUND + 6, 300 - b * 17, Math.PI, 2 * Math.PI);
         ctx.strokeStyle = BANDS[b];
-        ctx.globalAlpha = light ? 0.5 : 0.42;
+        ctx.globalAlpha = light ? 0.55 : 0.4;
         ctx.lineWidth = 15;
         ctx.stroke();
       }
     }
     ctx.globalAlpha = 1;
     /* hills */
-    ctx.fillStyle = light ? 'rgba(88,214,138,.55)' : 'rgba(46,230,200,.20)';
+    ctx.fillStyle = light ? 'rgba(88,214,138,.34)' : 'rgba(46,230,200,.15)';
     var hillOff = (S.distPx * 0.25) % 360;
-    ctx.beginPath(); ctx.moveTo(-12, GROUND);
-    for (var hx = -1; hx < 4; hx++) ctx.arc(hx * 360 - hillOff + 180, GROUND + 30, 190, Math.PI, 2 * Math.PI);
-    ctx.lineTo(W + 12, GROUND); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-20, GROUND);
+    for (var hx = -1; hx * 360 < viewW + 360; hx++) ctx.arc(hx * 360 - hillOff + 180, GROUND + 78, 190, Math.PI, 2 * Math.PI);
+    ctx.lineTo(viewW + 20, GROUND); ctx.closePath(); ctx.fill();
     /* clouds / sparkles */
     ctx.fillStyle = light ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.75)';
     var clOff = (S.distPx * 0.12) % 480;
-    for (var c = -1; c < 3; c++) {
-      var cxx = c * 480 - clOff + 200, cyy = 74 + (c % 2) * 46;
+    for (var c = -1; c * 480 < viewW + 480; c++) {
+      var cxx = c * 480 - clOff + 200, cyy = viewTop + 92 + Math.abs(c % 2) * 46;
       ctx.beginPath();
       ctx.arc(cxx, cyy, 24, 0, 6.29); ctx.arc(cxx + 28, cyy + 4, 18, 0, 6.29); ctx.arc(cxx - 28, cyy + 5, 17, 0, 6.29);
       ctx.fill();
+    }
+
+    /* extra cloud rows and birds: tall portrait sky stays alive */
+    if (viewTop < -80) {
+      for (var row = 0; row < 2; row++) {
+        var ry = viewTop + (GROUND - viewTop) * (0.34 + row * 0.3);
+        var roff = (S.distPx * (0.08 + row * 0.05) + row * 240) % 560;
+        ctx.fillStyle = light ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.5)';
+        for (var rc = -1; rc * 560 < viewW + 560; rc++) {
+          var rx = rc * 560 - roff + 260, rs = row ? 0.8 : 1.05;
+          ctx.beginPath();
+          ctx.arc(rx, ry, 24 * rs, 0, 6.29); ctx.arc(rx + 28 * rs, ry + 4 * rs, 18 * rs, 0, 6.29);
+          ctx.arc(rx - 28 * rs, ry + 5 * rs, 17 * rs, 0, 6.29);
+          ctx.fill();
+        }
+      }
+      ctx.strokeStyle = light ? 'rgba(38,50,74,.55)' : 'rgba(253,243,227,.6)';
+      ctx.lineWidth = 3; ctx.lineCap = 'round';
+      var boff = (S.distPx * 0.18) % 700;
+      for (var bd = -1; bd * 700 < viewW + 700; bd++) {
+        var bx = bd * 700 - boff + 420, by = viewTop + (GROUND - viewTop) * 0.46 + Math.sin(S.time * 2 + bd) * 6;
+        ctx.beginPath();
+        ctx.arc(bx - 11, by, 11, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.arc(bx + 11, by, 11, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+      }
     }
 
     /* ground with rainbow bands, minus pits */
     var pits = S.obstacles.filter(function (o) { return o.type === 'pit'; });
     function groundSeg(x0, x1) {
       if (x1 <= x0) return;
-      for (var g = 0; g < 5; g++) {
+      /* rainbow bands run down the side of the track to the bottom edge */
+      for (var g = 0; GROUND + g * 15 < viewBot + 15; g++) {
         ctx.fillStyle = BANDS[(g + S.milestone) % BANDS.length];
-        ctx.globalAlpha = 0.92;
+        ctx.globalAlpha = Math.max(0.35, 0.94 - g * 0.09);
         ctx.fillRect(x0, GROUND + g * 15, x1 - x0, 15);
       }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = light ? '#3a2a12' : '#12081f';
-      ctx.fillRect(x0, GROUND + 75, x1 - x0, H - GROUND - 75 + 12);
       /* scrolling dashes on the running line */
       ctx.fillStyle = 'rgba(255,255,255,.85)';
       var dash = 64, off = S.distPx % dash;
@@ -355,12 +411,12 @@
         if (ex > sx) ctx.fillRect(sx, GROUND + 3, ex - sx, 5);
       }
     }
-    var cursor = -12;
+    var cursor = -20;
     pits.slice().sort(function (p, q) { return p.x - q.x; }).forEach(function (p) {
       groundSeg(cursor, p.x);
       /* pit: dark hole + striped warning edges */
-      ctx.fillStyle = light ? '#4a3566' : '#0a0518';
-      ctx.fillRect(p.x, GROUND, p.w, H - GROUND + 12);
+      ctx.fillStyle = light ? '#5a4632' : '#0a1626';
+      ctx.fillRect(p.x, GROUND, p.w, viewBot - GROUND + 20);
       [-1, 1].forEach(function (side) {
         var ex = side < 0 ? p.x - 10 : p.x + p.w;
         for (var s2 = 0; s2 < 4; s2++) {
@@ -370,7 +426,7 @@
       });
       cursor = p.x + p.w;
     });
-    groundSeg(cursor, W + 12);
+    groundSeg(cursor, viewW + 20);
 
     /* stars */
     S.stars.forEach(function (st) {
@@ -415,7 +471,7 @@
         ctx.save(); ctx.translate(sx2, o.cy); ctx.rotate(reduced ? 0 : Math.sin(o.spin) * 0.22);
         ctx.beginPath();
         ctx.moveTo(0, -24); ctx.lineTo(19, 0); ctx.lineTo(0, 24); ctx.lineTo(-19, 0); ctx.closePath();
-        ctx.fillStyle = '#7c5cff'; ctx.fill();
+        ctx.fillStyle = '#5b8def'; ctx.fill();
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke();
         ctx.fillStyle = '#fff';
         [[0, -11], [-8, 3], [8, 3], [0, 12]].forEach(function (pt) {
@@ -483,11 +539,11 @@
     body.addColorStop(0, '#ffffff'); body.addColorStop(0.55, '#ffe9f4'); body.addColorStop(1, '#cfe8ff');
     ctx.beginPath(); ctx.arc(0, 0, PR, 0, 6.29);
     ctx.fillStyle = body; ctx.fill();
-    ctx.strokeStyle = '#7c5cff'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = '#2f6fd6'; ctx.lineWidth = 3; ctx.stroke();
     /* prism facet + eye + smile */
     ctx.beginPath();
     ctx.moveTo(-4, -PR + 3); ctx.lineTo(PR - 5, 2); ctx.lineTo(-8, PR - 6); ctx.closePath();
-    ctx.fillStyle = 'rgba(124,92,255,.28)'; ctx.fill();
+    ctx.fillStyle = 'rgba(47,111,214,.25)'; ctx.fill();
     ctx.beginPath(); ctx.arc(8, -5, 3.4, 0, 6.29); ctx.fillStyle = '#1b1035'; ctx.fill();
     ctx.beginPath(); ctx.arc(9.2, -6.2, 1.2, 0, 6.29); ctx.fillStyle = '#fff'; ctx.fill();
     ctx.beginPath(); ctx.arc(9, 3, 6, 0.15 * Math.PI, 0.75 * Math.PI);
@@ -508,7 +564,7 @@
     }
     if (S.flash > 0) {
       ctx.fillStyle = 'rgba(46,230,200,' + (S.flash * 0.9) + ')';
-      ctx.fillRect(-12, -12, W + 24, H + 24);
+      ctx.fillRect(-20, viewTop - 20, viewW + 40, viewBot - viewTop + 40);
     }
     ctx.restore();
   }
@@ -518,30 +574,51 @@
     els.score.textContent = Math.floor(S.score);
     els.dist.textContent = Math.floor(distM()) + ' m';
     els.stars.textContent = '★ ' + S.starsGot;
-    els.shield.textContent = S.shield ? '◎ on' : '—';
+    els.shield.textContent = S.shield ? '◎ SHIELD ON' : 'NO SHIELD';
+    els.hudModeName.textContent = MODES[mode].label;
+    els.hudModeSub.textContent = 'Best ' + best(mode);
   }
   function updateRecord() {
     els.record.textContent = 'Best — Gentle ' + best('gentle') + ' · Classic ' + best('classic') + ' · Spectrum ' + best('spectrum');
   }
+  var MODE_DESC = {
+    gentle: 'Gentle: slower track, shield fitted from the start.',
+    classic: 'Classic: the pure run at full speed.',
+    spectrum: 'Spectrum ×1.5: everything faster, score and a half.'
+  };
   function setMode(m) {
     if (!MODES[m]) return;
     mode = m; store('mode', m);
     var btns = document.querySelectorAll('[data-mode]');
-    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', btns[i].getAttribute('data-mode') === m);
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-mode') === m;
+      btns[i].classList.toggle('active', on);
+      btns[i].setAttribute('aria-pressed', String(on));
+    }
+    if (els.modeDesc) els.modeDesc.textContent = MODE_DESC[m];
+  }
+  function showHud(on) {
+    els.hudMode.classList.toggle('hidden', !on);
+    els.scoreboard.classList.toggle('hidden', !on);
+    els.btnPause.classList.toggle('hidden', !on);
+    els.btnSound.classList.toggle('hidden', !on);
+    els.btnJump.classList.toggle('hidden', !(on && coarse));
   }
   function showStart() {
     S.running = false;
-    els.play.classList.add('hidden');
+    showHud(false);
+    els.banner.classList.add('hidden');
     els.overlay.classList.add('hidden');
     els.start.classList.remove('hidden');
     updateRecord();
+    draw();
   }
   function startRun() {
     S = freshState();
     S.running = true;
     els.start.classList.add('hidden');
     els.overlay.classList.add('hidden');
-    els.play.classList.remove('hidden');
+    showHud(true);
     log('Run! Tap, click or press Space to jump — hold for higher, again in the air to double-jump.');
     updateHud(); draw();
   }
@@ -596,7 +673,7 @@
       while (acc >= STEP) { step(STEP); acc -= STEP; if (S.over) { acc = 0; break; } }
       updateHud();
     }
-    if (!els.play.classList.contains('hidden')) draw();
+    draw();
   }
   requestAnimationFrame(frame);
 
@@ -604,6 +681,7 @@
   function isJumpKey(e) { return e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Enter'; }
   document.addEventListener('keydown', function (e) {
     if (e.code === 'KeyM') { toggleSound(); return; }
+    if (e.code === 'Escape' && fsElement()) return; /* Esc exits fullscreen, no pause */
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (S.running && !S.over) { pauseGame(); e.preventDefault(); }
       return;
@@ -617,6 +695,39 @@
   });
   document.addEventListener('keyup', function (e) { if (isJumpKey(e)) releaseJump(); });
   canvas.addEventListener('pointerdown', function (e) { e.preventDefault(); pressJump(); });
+  /* JUMP button (touch only): ghost at rest, solid while held; same press as a tap */
+  els.btnJump.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    els.btnJump.classList.add('on'); pressJump();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+    els.btnJump.addEventListener(ev, function () { els.btnJump.classList.remove('on'); });
+  });
+  /* fullscreen: red button inside the game, also in the menu.
+     iPhone Safari has no element fullscreen: button hidden.
+     If the request is refused (iframe without allowfullscreen) it hides. */
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { els.btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) els.btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  els.btnFs.addEventListener('click', function (e) {
+    e.currentTarget.blur();
+    try {
+      var pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        var el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(function () { els.btnFs.classList.add('hidden'); });
+    } catch (err) { els.btnFs.classList.add('hidden'); }
+  });
   window.addEventListener('pointerup', releaseJump);
   window.addEventListener('pointercancel', releaseJump);
   document.addEventListener('visibilitychange', function () {
@@ -643,6 +754,7 @@
   }
   setMode(mode);
   updateRecord();
+  resize();
   draw();
 
   /* ---------- test / screenshot hooks ---------- */
@@ -682,6 +794,6 @@
     },
     jump: function () { return pressJump(); },
     release: function () { releaseJump(); },
-    spawn: function (type, x) { var o = spawnObstacle(type, x === undefined ? W + 90 : x); S.spawnIn = 99999; return o.type; }
+    spawn: function (type, x) { var o = spawnObstacle(type, x === undefined ? viewW + 90 : x); S.spawnIn = 99999; return o.type; }
   };
 })();
