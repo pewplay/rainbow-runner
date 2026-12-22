@@ -1,9 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "Rainbow Runner",
-  "description": "Leap a little prism runner over crystal spikes, rolling orbs and pits along a rainbow track at dawn in this free one-button endless runner.",
+  "seoTitle": "Rainbow Runner: Free One-Button Endless Runner",
+  "description": "Rainbow Runner is a free one-button endless runner in your browser: leap crystal spikes, rolling orbs and pits along a rainbow track.",
   "about": "Your little prism runner sprints along a rainbow track all by itself, trailing six colours behind it. You only have one button, but it does a lot: tap for a short hop, hold for a big leap, and press again in mid-air for a double jump that bursts into a rainbow ring.\n\nThe track keeps speeding up and the spectrum keeps inventing hazards. Striped crystal spikes and rolling orbs must be jumped, striped-edge pits must be cleared, and floating purple shards punish greedy leaps — stay low and run underneath them. Sweep up stars in their arcs, shave past hazards for near-miss bonuses, and every ten stars earns a shield that absorbs one mistake.\n\nGentle mode slows the track and fits a shield from the start, Classic is the pure run, and Spectrum speeds everything up for one and a half times the score. Your best run in each mode is saved for next time.",
-  "howToPlay": "Your runner runs by itself. Press Space, click or tap anywhere to jump — on touch there is also a JUMP button bottom-right. Hold longer to jump higher, and press again in the air to double-jump. Jump over striped spikes, rolling orbs and pits, but run underneath floating shards. You score for every metre, +25 for each star and +15 for a near miss; every 10 stars earns a shield. The red button top-right switches fullscreen on and off.",
+  "howToPlay": "Rainbow Runner is a one-button arcade game where you guide a little prism runner as far as possible along a rainbow track. Your runner moves by itself. Press Space, click or tap anywhere to jump, or use the JUMP button on touch screens. Hold longer to jump higher, and press again in the air to double-jump. Jump over striped spikes, rolling orbs and pits, but run underneath floating shards.\n\nYou score for every metre, plus 25 for each star and 15 for a near miss. Every ten stars earns a shield that absorbs one mistake, and the track keeps speeding up. Gentle is slower and starts with a shield, Classic is the standard run, and Spectrum is faster with 1.5 times the score. Best runs are saved per mode.",
   "controls": [
     {
       "input": "Space / Up Arrow / W",
@@ -39,11 +40,19 @@
   ],
   "faq": [
     {
+      "question": "How do you play Rainbow Runner?",
+      "answer": "Time your taps to clear hazards on the ground and stay low under floating shards. Gather stars along the way to earn shields and raise your score."
+    },
+    {
+      "question": "How do you double jump in Rainbow Runner?",
+      "answer": "Jump once, then press Space, click or tap again while still in mid-air. The second jump bursts into a rainbow ring and helps with tall spikes or wide pits."
+    },
+    {
       "answer": "Yes, Rainbow Runner is completely free and runs right in your browser with no download or sign-up.",
       "question": "Is Rainbow Runner free to play?"
     },
     {
-      "answer": "Yes, tap anywhere (or hold the JUMP button bottom-right) to jump, and hold for higher jumps. It plays best in landscape, and the track adapts to portrait too. The red button top-right switches fullscreen on and off, except on iPhones where Safari does not allow it and the button is hidden.",
+      "answer": "Yes, tap anywhere (or hold the JUMP button bottom-right) to jump, and hold for higher jumps. It plays best in landscape, and the track adapts to portrait too.",
       "question": "Can I play Rainbow Runner on my phone or tablet?"
     },
     {
